@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>مساعد المندوب - قمة البناء والتطوير (CIC)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Cairo', 'sans-serif'] },
+          colors: {
+            navy: '#0F172A',
+            engineering: '#0284C7',
+            done: '#10B981',
+            warn: '#F59E0B',
+            danger: '#EF4444'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: #F1F5F9;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: 88px;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .modal-backdrop { background-color: rgba(15, 23, 42, 0.65); backdrop-filter: blur(4px); }
+    .timeline-line::before {
+      content: ''; position: absolute; top: 8px; bottom: 8px; right: 11px; width: 2px; background: #CBD5E1;
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+  <header class="sticky top-0 z-30 bg-[#0F172A] text-white shadow-lg">
+    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-[#0284C7] flex items-center justify-center shadow-inner">
+          <i class="fa-solid fa-helmet-safety text-lg"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-base leading-tight">مساعد المندوب (CIC)</h1>
+          <p class="text-[11px] text-slate-300">قمة البناء والتطوير • <span id="header-date"></span></p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span id="sync-dot" title="حالة المزامنة" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+        <button onclick="openEndOfDayModal()" class="relative bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-1.5">
+          <i class="fa-solid fa-moon text-[#F59E0B]"></i>
+          <span>مراجعة 8م</span>
+          <span id="eod-badge" class="hidden w-2.5 h-2.5 bg-[#EF4444] rounded-full absolute -top-1 -left-1 animate-pulse"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-lg mx-auto px-3 pt-4 pb-6">
+    <div id="eod-banner" class="hidden mb-4 bg-gradient-to-l from-amber-500 to-orange-500 text-white rounded-2xl p-4 shadow-md flex items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <i class="fa-solid fa-bell text-2xl mt-0.5"></i>
+        <div>
+          <h3 class="font-bold text-sm">تنبيه نهاية اليوم (8:00 م)</h3>
+          <p class="text-xs opacity-95">يوجد عملاء لم تُسجَّل نتيجة متابعتهم بعد.</p>
+        </div>
+      </div>
+      <button onclick="openEndOfDayModal()" class="bg-white text-orange-600 font-bold text-xs px-3 py-2 rounded-xl shadow whitespace-nowrap">تأكيد الآن</button>
+    </div>
+
+    <!-- 1: اليوم ولوحة التحكم -->
+    <section id="view-today" class="space-y-4">
+      <div class="grid grid-cols-3 gap-2">
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200">
+          <p class="text-[10px] font-bold text-slate-500">إجمالي العملاء</p>
+          <p id="stat-total-clients" class="text-xl font-extrabold text-[#0F172A] mt-0.5">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200">
+          <p class="text-[10px] font-bold text-slate-500">عملاء جدد (30ي)</p>
+          <p id="stat-new-clients" class="text-xl font-extrabold text-[#0284C7] mt-0.5">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200">
+          <p class="text-[10px] font-bold text-slate-500">الطلبيات</p>
+          <p id="stat-orders-total" class="text-xl font-extrabold text-[#10B981] mt-0.5">0</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <div onclick="scrollToSection('sec-visits')" class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 cursor-pointer">
+          <div class="flex items-center justify-between">
+            <i class="fa-solid fa-location-dot text-[#0284C7]"></i>
+            <span id="stat-visits" class="text-xl font-extrabold">0</span>
+          </div>
+          <p class="text-[10px] font-bold text-slate-600 mt-1">زيارات مستحقة</p>
+        </div>
+        <div onclick="scrollToSection('sec-calls')" class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 cursor-pointer">
+          <div class="flex items-center justify-between">
+            <i class="fa-solid fa-phone text-[#10B981]"></i>
+            <span id="stat-calls" class="text-xl font-extrabold">0</span>
+          </div>
+          <p class="text-[10px] font-bold text-slate-600 mt-1">اتصالات مستحقة</p>
+        </div>
+        <div onclick="scrollToSection('sec-orders-due')" class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 cursor-pointer">
+          <div class="flex items-center justify-between">
+            <i class="fa-solid fa-rotate text-[#F59E0B]"></i>
+            <span id="stat-orders" class="text-xl font-extrabold">0</span>
+          </div>
+          <p class="text-[10px] font-bold text-slate-600 mt-1">إعادة طلب 25ي</p>
+        </div>
+      </div>
+
+      <!-- تقرير الأداء -->
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="font-extrabold text-xs text-[#0F172A]"><i class="fa-solid fa-chart-line text-[#0284C7] ml-1"></i>تقرير أداء المندوب</h2>
+          <div class="flex gap-1">
+            <button onclick="setReportPeriod('day')" data-rp="day" class="rp-btn px-2.5 py-1 rounded-lg text-[10px] font-bold bg-[#0F172A] text-white">يومي</button>
+            <button onclick="setReportPeriod('week')" data-rp="week" class="rp-btn px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600">أسبوعي</button>
+            <button onclick="setReportPeriod('month')" data-rp="month" class="rp-btn px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600">شهري</button>
+          </div>
+        </div>
+        <div id="report-summary" class="grid grid-cols-3 gap-2 text-center text-xs"></div>
+      </div>
+
+      <div id="sec-visits" class="space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="font-extrabold text-sm flex items-center gap-2"><i class="fa-solid fa-route text-[#0284C7]"></i>قائمة الزيارات اليومية</h2>
+          <span id="badge-visits-count" class="text-[11px] font-bold bg-sky-100 text-[#0284C7] px-2 py-0.5 rounded-full">0</span>
+        </div>
+        <div id="today-visits-list" class="space-y-2.5"></div>
+      </div>
+
+      <div id="sec-calls" class="space-y-2 pt-2">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="font-extrabold text-sm flex items-center gap-2"><i class="fa-solid fa-phone-volume text-[#10B981]"></i>قائمة الاتصالات اليومية</h2>
+          <span id="badge-calls-count" class="text-[11px] font-bold bg-emerald-100 text-[#10B981] px-2 py-0.5 rounded-full">0</span>
+        </div>
+        <div id="today-calls-list" class="space-y-2.5"></div>
+      </div>
+
+      <div id="sec-orders-due" class="space-y-2 pt-2">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="font-extrabold text-sm flex items-center gap-2"><i class="fa-solid fa-file-invoice text-[#F59E0B]"></i>إعادة الطلب النشطة (كل 25 يوم)</h2>
+          <span id="badge-orders-count" class="text-[11px] font-bold bg-amber-100 text-[#F59E0B] px-2 py-0.5 rounded-full">0</span>
+        </div>
+        <div id="today-orders-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- 2: العملاء -->
+    <section id="view-clients" class="hidden space-y-3">
+      <div class="relative">
+        <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-3.5 text-slate-400"></i>
+        <input id="client-search" type="text" oninput="renderClients()" placeholder="ابحث بالاسم، الحي، الهاتف، النشاط، أو اسم المشروع..." class="w-full bg-white border border-slate-200 rounded-2xl pr-10 pl-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#0284C7]" />
+      </div>
+      <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+        <button onclick="setClientFilter('all')" data-filter="all" class="filter-chip px-3.5 py-2 rounded-xl text-xs font-bold bg-[#0F172A] text-white">الكل</button>
+        <button onclick="setClientFilter('shop')" data-filter="shop" class="filter-chip px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">محلات ومؤسسات</button>
+        <button onclick="setClientFilter('contractor')" data-filter="contractor" class="filter-chip px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">شركات مقاولات</button>
+        <button onclick="setClientFilter('official')" data-filter="official" class="filter-chip px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-slate-200">عملاء رسميون ⭐</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-map-pin text-slate-500 text-sm"></i>
+        <select id="district-filter" onchange="renderClients()" class="flex-1 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700">
+          <option value="all">جميع الأحياء</option>
+        </select>
+        <span id="clients-count-label" class="text-xs font-bold text-slate-500 px-2">0 عميل</span>
+      </div>
+      <div id="clients-list" class="space-y-3"></div>
+    </section>
+
+    <!-- 3: الطلبيات -->
+    <section id="view-orders" class="hidden space-y-3">
+      <div class="relative">
+        <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-3.5 text-slate-400"></i>
+        <input id="order-search" type="text" oninput="renderOrders()" placeholder="ابحث برقم الفاتورة، العميل، أو المنتج..." class="w-full bg-white border border-slate-200 rounded-2xl pr-10 pl-4 py-3 text-sm" />
+      </div>
+      <div id="orders-list" class="space-y-3"></div>
+    </section>
+
+    <!-- 4: الإعدادات والمزامنة -->
+    <section id="view-settings" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+        <h3 class="font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-bell text-[#F59E0B]"></i> الإشعارات وتنبيه نهاية اليوم</h3>
+        <div class="flex items-center gap-2">
+          <input type="time" id="setting-eod-time" class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold" />
+          <button onclick="saveSettings()" class="bg-[#0284C7] text-white font-bold text-xs px-4 py-3 rounded-xl">حفظ</button>
+          <button onclick="requestBrowserNotifications()" class="bg-slate-800 text-white font-bold text-xs px-3 py-3 rounded-xl">تفعيل الإشعار</button>
+        </div>
+        <p id="notif-status" class="text-[11px] text-slate-500"></p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2.5">
+        <h3 class="font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-cloud-arrow-up text-[#0284C7]"></i> قاعدة البيانات والمزامنة (Supabase)</h3>
+        <input id="sb-url" type="url" placeholder="https://xxxx.supabase.co" dir="ltr" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-left" />
+        <input id="sb-key" type="password" placeholder="Supabase anon public key (لا تستخدم service_role)" dir="ltr" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-left" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="sb-email" type="email" placeholder="البريد الإلكتروني" dir="ltr" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-left" />
+          <input id="sb-pass" type="password" placeholder="كلمة المرور" dir="ltr" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-left" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="saveCloudConfig()" class="bg-slate-800 text-white font-bold text-xs py-2.5 rounded-xl">حفظ الربط</button>
+          <button id="btn-auth-signin" onclick="cloudAuth('signin')" class="bg-[#0284C7] text-white font-bold text-xs py-2.5 rounded-xl">تسجيل الدخول</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-sync-now" onclick="syncWithCloud()" class="bg-[#10B981] text-white font-bold text-xs py-2.5 rounded-xl"><i class="fa-solid fa-rotate ml-1"></i> مزامنة يدوية</button>
+          <button onclick="cloudSignOut()" class="bg-red-50 text-[#EF4444] border border-red-200 font-bold text-xs py-2.5 rounded-xl">تسجيل الخروج</button>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-2.5 text-[11px] text-slate-600 space-y-1 border border-slate-200">
+          <div id="cloud-status">الحالة: محلي (IndexedDB + localStorage)</div>
+          <div id="cloud-last-sync">آخر مزامنة ناجحة: لم تتم بعد</div>
+        </div>
+        <div id="conflicts-box" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] text-amber-900 space-y-1"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2.5">
+        <h3 class="font-bold text-sm flex items-center gap-2"><i class="fa-solid fa-database text-[#0F172A]"></i> النسخ الاحتياطي والاستعادة</h3>
+        <button onclick="exportData()" class="w-full bg-[#0F172A] text-white font-bold text-sm py-3 rounded-xl"><i class="fa-solid fa-download ml-1"></i> تصدير JSON</button>
+        <label class="w-full bg-sky-50 border border-[#0284C7] text-[#0284C7] font-bold text-sm py-3 rounded-xl flex items-center justify-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-upload ml-1"></i> استيراد JSON
+          <input type="file" id="import-file" accept=".json" class="hidden" onchange="importData(event)" />
+        </label>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-red-200 space-y-2">
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="confirmAction('resetSeed')" class="bg-amber-50 text-amber-700 border border-amber-300 font-bold text-xs py-3 rounded-xl">استعادة التجريبية</button>
+          <button onclick="confirmAction('clearAll')" class="bg-red-50 text-[#EF4444] border border-red-300 font-bold text-xs py-3 rounded-xl">مسح كل البيانات</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <button id="fab-add" onclick="openClientForm()" class="fixed left-4 bottom-20 z-30 w-14 h-14 bg-[#0284C7] hover:bg-sky-600 text-white rounded-full shadow-xl flex items-center justify-center text-2xl">
+    <i class="fa-solid fa-plus"></i>
+  </button>
+
+  <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200">
+    <div class="max-w-lg mx-auto grid grid-cols-4">
+      <button onclick="switchTab('today')" data-tab="today" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-[#0284C7]"><i class="fa-solid fa-calendar-day text-lg"></i><span class="text-[11px] font-bold">اليوم</span></button>
+      <button onclick="switchTab('clients')" data-tab="clients" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-slate-400"><i class="fa-solid fa-users text-lg"></i><span class="text-[11px] font-bold">العملاء</span></button>
+      <button onclick="switchTab('orders')" data-tab="orders" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-slate-400"><i class="fa-solid fa-file-invoice-dollar text-lg"></i><span class="text-[11px] font-bold">الطلبيات</span></button>
+      <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-slate-400"><i class="fa-solid fa-gear text-lg"></i><span class="text-[11px] font-bold">الإعدادات</span></button>
+    </div>
+  </nav>
+
+  <!-- نافذة إضافة/تعديل عميل -->
+  <div id="modal-client-form" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div class="sticky top-0 bg-white border-b px-5 py-4 flex items-center justify-between z-10">
+        <h3 id="client-form-title" class="font-extrabold text-base">إضافة عميل جديد</h3>
+        <button onclick="closeModal('modal-client-form')" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="client-form" onsubmit="saveClient(event)" class="p-5 space-y-3">
+        <input type="hidden" id="cf-id" />
+        <div class="grid grid-cols-2 gap-2">
+          <label class="cursor-pointer">
+            <input type="radio" name="cf-type" value="shop" checked onchange="toggleProjectsFormVisibility()" class="peer hidden" />
+            <div class="border-2 border-slate-200 peer-checked:border-[#0284C7] peer-checked:bg-sky-50 peer-checked:text-[#0284C7] rounded-xl py-2.5 text-center text-xs font-bold">محل / مؤسسة</div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="cf-type" value="contractor" onchange="toggleProjectsFormVisibility()" class="peer hidden" />
+            <div class="border-2 border-slate-200 peer-checked:border-[#0284C7] peer-checked:bg-sky-50 peer-checked:text-[#0284C7] rounded-xl py-2.5 text-center text-xs font-bold">شركة مقاولات</div>
+          </label>
+        </div>
+        <input id="cf-name" type="text" required placeholder="اسم المحل / المؤسسة / الشركة *" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
+        <div class="grid grid-cols-2 gap-2.5">
+          <input id="cf-contact" type="text" placeholder="اسم المسؤول" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
+          <input id="cf-phone" type="tel" required placeholder="رقم الجوال *" dir="ltr" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm text-left" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <input id="cf-district" type="text" required placeholder="الحي *" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
+          <input id="cf-interests" type="text" placeholder="النشاط والاهتمامات" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
+        </div>
+        <input id="cf-map" type="text" placeholder="رابط موقع المقر (https://maps...)" dir="ltr" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm text-left" />
+        <div class="grid grid-cols-2 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div>
+            <label class="text-[11px] font-bold text-slate-600">مدة الزيارة (أيام)</label>
+            <input id="cf-visit-days" type="number" min="1" max="90" value="3" class="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold" />
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-600">مدة الاتصال (أيام)</label>
+            <input id="cf-call-days" type="number" min="1" max="90" value="3" class="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold" />
+          </div>
+        </div>
+        <div id="cf-projects-section" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold">مشاريع الشركة</span>
+            <button type="button" onclick="addProjectInputRow()" class="text-[11px] font-bold bg-[#0284C7] text-white px-2.5 py-1 rounded-lg">+ مشروع</button>
+          </div>
+          <div id="cf-projects-list" class="space-y-2"></div>
+        </div>
+        <label id="cf-visited-today-wrap" class="flex items-center gap-2.5 bg-emerald-50 border border-emerald-200 rounded-xl p-3 cursor-pointer">
+          <input id="cf-visited-today" type="checkbox" class="w-5 h-5 accent-[#10B981]" />
+          <span class="text-xs font-bold text-emerald-800">تمت الزيارة اليوم وجدولة القادمة تلقائياً</span>
+        </label>
+        <div class="flex gap-2 pt-1">
+          <button type="submit" class="flex-1 bg-[#0284C7] text-white font-bold py-3 rounded-xl text-sm">حفظ</button>
+          <button type="button" onclick="closeModal('modal-client-form')" class="px-5 bg-slate-100 text-slate-600 font-bold py-3 rounded-xl text-sm">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة ملف العميل -->
+  <div id="modal-client-detail" class="hidden fixed inset-0 z-40 modal-backdrop flex items-end sm:items-center justify-center">
+    <div class="bg-[#F8FAFC] w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[94vh] overflow-y-auto shadow-2xl">
+      <div class="sticky top-0 bg-[#0F172A] text-white px-5 py-4 flex items-center justify-between z-10">
+        <div class="truncate pl-2">
+          <h3 id="cd-name" class="font-extrabold text-base truncate"></h3>
+          <p id="cd-subtitle" class="text-[11px] text-slate-300"></p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="cd-edit-btn" class="w-8 h-8 rounded-full bg-slate-700 text-xs"><i class="fa-solid fa-pen"></i></button>
+          <button id="cd-del-btn" class="w-8 h-8 rounded-full bg-red-600/90 text-xs"><i class="fa-solid fa-trash"></i></button>
+          <button onclick="closeModal('modal-client-detail')" class="w-8 h-8 rounded-full bg-slate-700"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+      <div id="cd-body" class="p-4 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- نافذة نتيجة المتابعة (إلزامية ومفصولة حسب المسار) -->
+  <div id="modal-outcome" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl">
+      <div class="bg-[#0F172A] text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 id="oc-title" class="font-bold text-sm">تسجيل نتيجة المتابعة</h3>
+        <button onclick="closeModal('modal-outcome')" class="text-slate-300"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form onsubmit="submitOutcome(event)" class="p-5 space-y-3">
+        <input type="hidden" id="oc-client-id" />
+        <input type="hidden" id="oc-track" />
+        <select id="oc-result" required onchange="toggleOutcomeDate()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold"></select>
+        <div id="oc-date-wrap" class="hidden">
+          <label class="text-xs font-bold text-slate-600">التاريخ الجديد</label>
+          <input id="oc-date" type="date" class="w-full mt-1 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
+        </div>
+        <input id="oc-note" type="text" placeholder="ملاحظة مختصرة (اختياري)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
+        <button type="submit" class="w-full bg-[#10B981] text-white font-bold py-3 rounded-xl text-sm">اعتماد النتيجة</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة طلبية متعددة البنود -->
+  <div id="modal-order-form" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div class="bg-[#0F172A] text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-bold text-sm">تسجيل طلبية جديدة</h3>
+        <button onclick="closeModal('modal-order-form')" class="text-slate-300"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="saveOrder(event)" class="p-5 space-y-3">
+        <input type="hidden" id="of-client-id" />
+        <div class="grid grid-cols-3 gap-2">
+          <input id="of-invoice" type="text" required placeholder="رقم الفاتورة *" class="col-span-2 bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
+          <input id="of-date" type="date" required class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
+        </div>
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold">المنتجات والكميات والأسعار</span>
+            <button type="button" onclick="addOrderItemRow()" class="text-[11px] font-bold bg-[#0284C7] text-white px-2.5 py-1 rounded-lg">+ بند</button>
+          </div>
+          <div id="of-items" class="space-y-2"></div>
+        </div>
+        <div class="flex items-center justify-between bg-slate-50 rounded-xl px-3 py-2 text-xs font-bold">
+          <span>إعادة الطلب الافتراضية</span>
+          <span class="text-[#F59E0B]">بعد 25 يوماً (تُغلق المواعيد القديمة لنفس العميل)</span>
+        </div>
+        <button type="submit" class="w-full bg-[#10B981] text-white font-bold py-3 rounded-xl text-sm">حفظ الطلبية</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة مراجعة 8 مساء -->
+  <div id="modal-eod" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[85vh] overflow-y-auto shadow-2xl">
+      <div class="sticky top-0 bg-[#0F172A] text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-bold text-base">مراجعة نهاية اليوم (8:00 م)</h3>
+        <button onclick="closeModal('modal-eod')" class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="eod-list" class="p-4 space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- تأكيد -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-[60] modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl text-center space-y-4">
+      <h3 id="confirm-title" class="font-bold text-base">تأكيد</h3>
+      <p id="confirm-msg" class="text-xs text-slate-500"></p>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="confirm-yes" class="bg-[#EF4444] text-white font-bold py-2.5 rounded-xl text-sm">تأكيد</button>
+        <button onclick="closeModal('modal-confirm')" class="bg-slate-100 text-slate-700 font-bold py-2.5 rounded-xl text-sm">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[70] bg-[#0F172A] text-white text-xs font-bold px-5 py-3 rounded-2xl shadow-xl">
+    <span id="toast-text"></span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'cic_crm_data_v3';
+    const SESSION_KEY = 'cic_crm_sb_session_v2';
+    const DB_NAME = 'cic_crm_idb_v3';
+    const DB_STORE = 'state_store';
+
+    let currentTab = 'today';
+    let clientFilter = 'all';
+    let reportPeriod = 'day';
+    let activeClientId = null;
+    let isSyncing = false;
+    let cloudSession = loadSession();
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    function sanitizeMapUrl(url) {
+      const raw = String(url || '').trim();
+      if (!raw) return '';
+      try {
+        const parsed = new URL(raw);
+        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.href;
+      } catch (_) {}
+      return '';
+    }
+    function sanitizePhoneHref(phone) {
+      const clean = String(phone || '').replace(/[^\d+]/g, '');
+      return clean ? `tel:${clean}` : '#';
+    }
+    function waLink(phone) {
+      const digits = String(phone || '').replace(/\D/g, '');
+      if (!digits) return '#';
+      const intl = digits.startsWith('0') ? '966' + digits.slice(1) : digits;
+      return `https://wa.me/${intl}`;
+    }
+
+    function todayStr() { return formatDateLocal(new Date()); }
+    function formatDateLocal(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function addDays(dateStr, days) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + Number(days || 3));
+      return formatDateLocal(dt);
+    }
+    function diffDaysFromToday(dateStr) {
+      if (!dateStr) return 999;
+      const [y1, m1, d1] = todayStr().split('-').map(Number);
+      const [y2, m2, d2] = dateStr.split('-').map(Number);
+      return Math.round((new Date(y2, m2 - 1, d2) - new Date(y1, m1 - 1, d1)) / 86400000);
+    }
+    function nowTimeStr() { return new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }); }
+    function formatArabicDate(dateStr) {
+      if (!dateStr) return 'غير محدد';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d).toLocaleDateString('ar-SA', { year: 'numeric', month: 'short', day: 'numeric' });
+    }
+    function formatDateTimeArabic(iso) {
+      if (!iso) return 'لم تتم بعد';
+      const dt = new Date(iso);
+      if (Number.isNaN(dt.getTime())) return 'لم تتم بعد';
+      return dt.toLocaleString('ar-SA', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+    function uid() { return 'id_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7); }
+
+    function loadSession() {
+      try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (_) { return null; }
+    }
+    function saveSession(sess) {
+      cloudSession = sess;
+      try {
+        if (sess) localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
+        else localStorage.removeItem(SESSION_KEY);
+      } catch (_) {}
+    }
+
+    function getSeedData() {
+      const t = todayStr();
+      return {
+        meta: {
+          rev: 1,
+          resetEpoch: 0,
+          updatedAt: new Date().toISOString(),
+          lastSyncedAt: null,
+          deviceId: 'dev_' + Math.random().toString(36).slice(2, 8)
+        },
+        settings: { eodTime: '20:00', notificationsEnabled: false, cloud: { url: '', key: '', email: '' } },
+        deletedClients: [],
+        conflicts: [],
+        clients: [
+          {
+            id: 'c_1', type: 'shop', name: 'مؤسسة آفاق لمواد البناء', contact: 'أبو خالد', phone: '0501234567',
+            district: 'الضباب', interests: 'عزل مائي، جروت', mapUrl: '', isOfficial: false, createdAt: addDays(t, -5),
+            visitIntervalDays: 3, callIntervalDays: 3, lastVisitDate: addDays(t, -3), nextVisitDate: t,
+            lastCallDate: addDays(t, -2), nextCallDate: addDays(t, 1), projects: [], orders: [],
+            timeline: [{ id: 't1', type: 'visit', outcome: 'done_visit', text: 'زيارة تعريفية لمنتجات CIC', date: addDays(t, -3), time: '10:00 ص' }]
+          },
+          {
+            id: 'c_2', type: 'contractor', name: 'شركة ركائز الخليج للمقاولات', contact: 'م. طارق', phone: '0559876543',
+            district: 'الشاطئ', interests: 'إيبوكسي، إصلاح خرسانة', mapUrl: '', isOfficial: true, createdAt: addDays(t, -30),
+            visitIntervalDays: 5, callIntervalDays: 3, lastVisitDate: addDays(t, -4), nextVisitDate: addDays(t, -1),
+            lastCallDate: addDays(t, -3), nextCallDate: t,
+            projects: [{ id: 'p1', name: 'أبراج الكورنيش', district: 'الشاطئ', mapUrl: '', status: 'قيد التنفيذ' }],
+            orders: [{
+              id: 'o1', invoiceNo: 'INV-101', orderDate: addDays(t, -25), nextFollowUpDate: t,
+              followUpDone: false, superseded: false,
+              items: [{ product: 'Cicoproof 200', qty: 10, price: 240 }], total: 2400
+            }],
+            timeline: [{ id: 't2', type: 'order', text: 'فاتورة INV-101 بقيمة 2400 ريال', date: addDays(t, -25), time: '11:00 ص' }]
+          }
+        ]
+      };
+    }
+
+    function normalizeState(raw) {
+      const base = getSeedData();
+      const s = Object.assign(base, raw || {});
+      s.meta = Object.assign(base.meta, s.meta || {});
+      s.meta.resetEpoch = Number(s.meta.resetEpoch || 0);
+      s.meta.rev = Number(s.meta.rev || 1);
+      s.settings = Object.assign(base.settings, s.settings || {});
+      s.settings.cloud = Object.assign(base.settings.cloud, (raw && raw.settings && raw.settings.cloud) || {});
+      s.deletedClients = Array.isArray(s.deletedClients) ? s.deletedClients : [];
+      s.conflicts = Array.isArray(s.conflicts) ? s.conflicts : [];
+      s.clients = (Array.isArray(s.clients) ? s.clients : []).map(c => ({
+        visitIntervalDays: 3, callIntervalDays: 3, projects: [], orders: [], timeline: [], createdAt: todayStr(),
+        ...c,
+        projects: (c.projects || []).map(p => ({ status: 'قيد التنفيذ', ...p })),
+        orders: (c.orders || []).map(o => ({ superseded: false, followUpDone: false, items: [], total: 0, ...o }))
+      }));
+      return s;
+    }
+
+    function loadLocalStorageState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw === null) return null;
+        return normalizeState(JSON.parse(raw));
+      } catch (_) { return null; }
+    }
+
+    let state = loadLocalStorageState() || getSeedData();
+
+    function openIDB() {
+      return new Promise((res, rej) => {
+        if (!('indexedDB' in window)) return rej();
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore(DB_STORE);
+        req.onsuccess = () => res(req.result);
+        req.onerror = () => rej();
+      });
+    }
+    function saveIDB(data) {
+      return new Promise(async resolve => {
+        try {
+          const db = await openIDB();
+          const tx = db.transaction(DB_STORE, 'readwrite');
+          tx.objectStore(DB_STORE).put(data, 'main');
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch (_) { resolve(false); }
+      });
+    }
+    async function loadIDB() {
+      try {
+        const db = await openIDB();
+        return await new Promise(res => {
+          const req = db.transaction(DB_STORE, 'readonly').objectStore(DB_STORE).get('main');
+          req.onsuccess = () => res(req.result ? normalizeState(req.result) : null);
+          req.onerror = () => res(null);
+        });
+      } catch (_) { return null; }
+    }
+
+    async function persist(bumpRev = true) {
+      if (bumpRev) {
+        state.meta.rev = Number(state.meta.rev || 1) + 1;
+        state.meta.updatedAt = new Date().toISOString();
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      await saveIDB(state);
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const lsState = loadLocalStorageState();
+      const idbState = await loadIDB();
+      if (idbState && (!lsState || idbState.meta.resetEpoch > lsState.meta.resetEpoch || (idbState.meta.resetEpoch === lsState.meta.resetEpoch && idbState.meta.rev > lsState.meta.rev))) {
+        state = idbState;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } else if (lsState) {
+        state = lsState;
+        await saveIDB(state);
+      }
+      document.getElementById('header-date').textContent = new Date().toLocaleDateString('ar-SA', { weekday: 'long', day: 'numeric', month: 'short' });
+      hydrateSettingsInputs();
+      renderAll();
+      triggerDueNotifications();
+      if (cloudSession?.refresh_token && state.settings.cloud.url && state.settings.cloud.key) {
+        const ok = await refreshCloudSessionIfNeeded();
+        hydrateSettingsInputs();
+        if (ok && navigator.onLine) {
+          await syncWithCloud({ silent: true });
+        }
+      }
+    });
+
+    function hydrateSettingsInputs() {
+      document.getElementById('setting-eod-time').value = state.settings.eodTime || '20:00';
+      document.getElementById('sb-url').value = state.settings.cloud.url || '';
+      document.getElementById('sb-key').value = state.settings.cloud.key || '';
+      document.getElementById('sb-email').value = state.settings.cloud.email || '';
+      document.getElementById('notif-status').textContent = 'حالة إذن المتصفح (أثناء فتح التطبيق): ' + ('Notification' in window ? Notification.permission : 'غير مدعوم');
+      document.getElementById('cloud-last-sync').textContent = 'آخر مزامنة ناجحة: ' + formatDateTimeArabic(state.meta.lastSyncedAt);
+      if (cloudSession?.user?.email) {
+        document.getElementById('cloud-status').textContent = `الحالة: متصل بحساب ${cloudSession.user.email}`;
+        document.getElementById('sync-dot').className = 'w-2.5 h-2.5 rounded-full bg-[#10B981]';
+      } else {
+        document.getElementById('cloud-status').textContent = 'الحالة: محلي (غير مسجل دخول سحابياً)';
+        document.getElementById('sync-dot').className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+      }
+      renderConflictsBox();
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['today', 'clients', 'orders', 'settings'].forEach(t => document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab));
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.classList.toggle('text-[#0284C7]', active);
+        b.classList.toggle('text-slate-400', !active);
+      });
+      document.getElementById('fab-add').classList.toggle('hidden', tab === 'settings');
+      renderAll();
+    }
+
+    function renderAll() { renderDashboard(); renderToday(); renderDistrictOptions(); renderClients(); renderOrders(); checkEndOfDayBanner(); }
+    function scrollToSection(id) { document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-text').textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    function dueBadge(dateStr) {
+      const diff = diffDaysFromToday(dateStr);
+      if (diff < 0) return `<span class="text-[10px] font-bold bg-red-100 text-[#EF4444] px-2 py-0.5 rounded-full">متأخر ${Math.abs(diff)}ي</span>`;
+      if (diff === 0) return `<span class="text-[10px] font-bold bg-amber-100 text-[#F59E0B] px-2 py-0.5 rounded-full">اليوم</span>`;
+      return `<span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">بعد ${diff}ي</span>`;
+    }
+
+    function getActiveOrdersDue() {
+      const out = [];
+      state.clients.forEach(c => {
+        const orders = c.orders || [];
+        const latest = orders[0];
+        orders.forEach(o => {
+          if (!o.superseded && o.id === latest?.id && !o.followUpDone && diffDaysFromToday(o.nextFollowUpDate) <= 0) {
+            out.push({ client: c, order: o });
+          }
+        });
+      });
+      return out;
+    }
+
+    function setReportPeriod(p) {
+      reportPeriod = p;
+      document.querySelectorAll('.rp-btn').forEach(b => {
+        const active = b.dataset.rp === p;
+        b.className = `rp-btn px-2.5 py-1 rounded-lg text-[10px] font-bold ${active ? 'bg-[#0F172A] text-white' : 'bg-slate-100 text-slate-600'}`;
+      });
+      renderDashboard();
+    }
+
+    function renderDashboard() {
+      const today = todayStr();
+      const cutoff = reportPeriod === 'day' ? today : reportPeriod === 'week' ? addDays(today, -6) : addDays(today, -29);
+      const totalOrders = state.clients.reduce((acc, c) => acc + (c.orders || []).length, 0);
+      const newClients = state.clients.filter(c => (c.createdAt || today) >= addDays(today, -29)).length;
+
+      document.getElementById('stat-total-clients').textContent = state.clients.length;
+      document.getElementById('stat-new-clients').textContent = newClients;
+      document.getElementById('stat-orders-total').textContent = totalOrders;
+
+      let visits = 0, calls = 0, ordersInPeriod = 0;
+      state.clients.forEach(c => {
+        (c.timeline || []).forEach(ev => {
+          if (ev.date >= cutoff && ev.date <= today) {
+            if (ev.type === 'visit' && ev.outcome === 'done_visit') visits++;
+            if (ev.type === 'call' && ev.outcome === 'done_call') calls++;
+          }
+        });
+        (c.orders || []).forEach(o => { if (o.orderDate >= cutoff && o.orderDate <= today) ordersInPeriod++; });
+      });
+
+      document.getElementById('report-summary').innerHTML = `
+        <div class="bg-sky-50 rounded-xl p-2"><p class="text-[10px] text-slate-500">زيارات منفذة</p><p class="font-extrabold text-[#0284C7]">${visits}</p></div>
+        <div class="bg-emerald-50 rounded-xl p-2"><p class="text-[10px] text-slate-500">اتصالات منفذة</p><p class="font-extrabold text-[#10B981]">${calls}</p></div>
+        <div class="bg-amber-50 rounded-xl p-2"><p class="text-[10px] text-slate-500">طلبيات</p><p class="font-extrabold text-[#F59E0B]">${ordersInPeriod}</p></div>
+      `;
+    }
+
+    function renderToday() {
+      const visitsDue = state.clients.filter(c => diffDaysFromToday(c.nextVisitDate) <= 0).sort((a,b) => a.nextVisitDate.localeCompare(b.nextVisitDate));
+      const callsDue = state.clients.filter(c => diffDaysFromToday(c.nextCallDate) <= 0).sort((a,b) => a.nextCallDate.localeCompare(b.nextCallDate));
+      const ordersDue = getActiveOrdersDue();
+
+      document.getElementById('stat-visits').textContent = visitsDue.length;
+      document.getElementById('stat-calls').textContent = callsDue.length;
+      document.getElementById('stat-orders').textContent = ordersDue.length;
+      document.getElementById('badge-visits-count').textContent = visitsDue.length;
+      document.getElementById('badge-calls-count').textContent = callsDue.length;
+      document.getElementById('badge-orders-count').textContent = ordersDue.length;
+
+      document.getElementById('today-visits-list').innerHTML = visitsDue.length ? visitsDue.map(c => {
+        const mapHref = sanitizeMapUrl(c.mapUrl);
+        return `
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 space-y-2.5">
+          <div class="flex items-start justify-between" onclick="openClientDetail('${escapeHtml(c.id)}')">
+            <div class="cursor-pointer">
+              <h3 class="font-extrabold text-sm">${escapeHtml(c.name)}</h3>
+              <p class="text-[11px] text-slate-500">حي ${escapeHtml(c.district)} • دورة ${Number(c.visitIntervalDays || 3)} أيام</p>
+            </div>
+            ${dueBadge(c.nextVisitDate)}
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="openOutcomeModal('${escapeHtml(c.id)}','visit')" class="col-span-2 bg-[#10B981] text-white text-xs font-bold py-2.5 rounded-xl">تسجيل نتيجة الزيارة</button>
+            <div class="flex gap-1">
+              <a href="${sanitizePhoneHref(c.phone)}" class="flex-1 bg-slate-100 rounded-xl flex items-center justify-center text-xs"><i class="fa-solid fa-phone"></i></a>
+              ${mapHref ? `<a href="${escapeHtml(mapHref)}" target="_blank" rel="noopener noreferrer" class="flex-1 bg-sky-50 text-[#0284C7] rounded-xl flex items-center justify-center text-xs"><i class="fa-solid fa-diamond-turn-right"></i></a>` : ''}
+            </div>
+          </div>
+        </div>`;
+      }).join('') : `<div class="bg-white rounded-2xl p-4 text-center text-xs text-slate-400 border">لا توجد زيارات مستحقة.</div>`;
+
+      document.getElementById('today-calls-list').innerHTML = callsDue.length ? callsDue.map(c => `
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 space-y-2.5">
+          <div class="flex items-start justify-between" onclick="openClientDetail('${escapeHtml(c.id)}')">
+            <div class="cursor-pointer">
+              <h3 class="font-extrabold text-sm">${escapeHtml(c.name)}</h3>
+              <p class="text-[11px] text-slate-500" dir="ltr">${escapeHtml(c.phone)}</p>
+            </div>
+            ${dueBadge(c.nextCallDate)}
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="openOutcomeModal('${escapeHtml(c.id)}','call')" class="col-span-2 bg-[#0284C7] text-white text-xs font-bold py-2.5 rounded-xl">تسجيل نتيجة الاتصال</button>
+            <a href="${escapeHtml(waLink(c.phone))}" target="_blank" rel="noopener noreferrer" class="bg-emerald-50 text-[#10B981] border border-emerald-200 rounded-xl flex items-center justify-center"><i class="fa-brands fa-whatsapp"></i></a>
+          </div>
+        </div>
+      `).join('') : `<div class="bg-white rounded-2xl p-4 text-center text-xs text-slate-400 border">لا توجد اتصالات مستحقة.</div>`;
+
+      document.getElementById('today-orders-list').innerHTML = ordersDue.length ? ordersDue.map(({client: c, order: o}) => `
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-amber-200 space-y-2">
+          <div class="flex items-start justify-between" onclick="openClientDetail('${escapeHtml(c.id)}')">
+            <div>
+              <h3 class="font-extrabold text-sm">${escapeHtml(c.name)}</h3>
+              <p class="text-[11px] font-bold text-[#0284C7]">فاتورة #${escapeHtml(o.invoiceNo)} • إجمالي ${Number(o.total || 0)} ر.س</p>
+            </div>
+            ${dueBadge(o.nextFollowUpDate)}
+          </div>
+          <button onclick="markOrderFollowUpDone('${escapeHtml(c.id)}','${escapeHtml(o.id)}')" class="w-full bg-[#F59E0B] text-white text-xs font-bold py-2.5 rounded-xl">إتمام المتابعة التجارية</button>
+        </div>
+      `).join('') : `<div class="bg-white rounded-2xl p-4 text-center text-xs text-slate-400 border">لا توجد متابعات إعادة طلب نشطة.</div>`;
+    }
+
+    function openOutcomeModal(clientId, track) {
+      const normalizedTrack = track === 'call' ? 'call' : 'visit';
+      document.getElementById('oc-client-id').value = clientId;
+      document.getElementById('oc-track').value = normalizedTrack;
+      document.getElementById('oc-title').textContent = normalizedTrack === 'visit' ? 'نتيجة الزيارة (إلزامي)' : 'نتيجة المكالمة (إلزامي)';
+
+      const select = document.getElementById('oc-result');
+      if (normalizedTrack === 'visit') {
+        select.innerHTML = `
+          <option value="">اختر نتيجة الزيارة (إلزامي)...</option>
+          <option value="done_visit">تمت الزيارة</option>
+          <option value="unavailable">المسؤول غير موجود</option>
+          <option value="postpone">تأجيل لموعد جديد</option>
+        `;
+      } else {
+        select.innerHTML = `
+          <option value="">اختر نتيجة المكالمة (إلزامي)...</option>
+          <option value="done_call">تمت المكالمة</option>
+          <option value="no_answer">لم يتم الرد</option>
+          <option value="unavailable">المسؤول غير موجود</option>
+          <option value="postpone">تأجيل لموعد جديد</option>
+        `;
+      }
+      select.value = '';
+      document.getElementById('oc-date').value = addDays(todayStr(), 2);
+      document.getElementById('oc-note').value = '';
+      document.getElementById('oc-date-wrap').classList.add('hidden');
+      document.getElementById('oc-date').required = false;
+      document.getElementById('modal-outcome').classList.remove('hidden');
+    }
+
+    function toggleOutcomeDate() {
+      const val = document.getElementById('oc-result').value;
+      const wrap = document.getElementById('oc-date-wrap');
+      wrap.classList.toggle('hidden', val !== 'postpone');
+      document.getElementById('oc-date').required = (val === 'postpone');
+    }
+
+    async function submitOutcome(e) {
+      e.preventDefault();
+      const clientId = document.getElementById('oc-client-id').value;
+      const track = document.getElementById('oc-track').value;
+      const result = document.getElementById('oc-result').value;
+      const newDate = document.getElementById('oc-date').value;
+      const note = document.getElementById('oc-note').value.trim();
+      const c = state.clients.find(x => x.id === clientId);
+      if (!c || !result) return;
+
+      const validVisit = ['done_visit', 'unavailable', 'postpone'];
+      const validCall = ['done_call', 'no_answer', 'unavailable', 'postpone'];
+      if (track === 'visit' && !validVisit.includes(result)) return showToast('نتيجة غير صالحة لمسار الزيارة');
+      if (track === 'call' && !validCall.includes(result)) return showToast('نتيجة غير صالحة لمسار الاتصال');
+      if (result === 'postpone' && !newDate) return showToast('يرجى اختيار التاريخ الجديد');
+
+      const t = todayStr();
+      const labels = {
+        done_visit: 'تمت الزيارة',
+        done_call: 'تمت المكالمة',
+        no_answer: 'لم يتم الرد',
+        unavailable: 'المسؤول غير موجود',
+        postpone: `تأجيل إلى ${formatArabicDate(newDate)}`
+      };
+
+      if (track === 'visit') {
+        if (result === 'postpone') c.nextVisitDate = newDate;
+        else {
+          c.lastVisitDate = t;
+          c.nextVisitDate = result === 'done_visit' ? addDays(t, c.visitIntervalDays || 3) : addDays(t, 1);
+        }
+      } else {
+        if (result === 'postpone') c.nextCallDate = newDate;
+        else {
+          c.lastCallDate = t;
+          c.nextCallDate = result === 'done_call' ? addDays(t, c.callIntervalDays || 3) : addDays(t, 1);
+        }
+      }
+
+      c.timeline.unshift({
+        id: uid(),
+        type: track === 'visit' ? 'visit' : 'call',
+        outcome: result,
+        text: `${track === 'visit' ? 'زيارة' : 'مكالمة'}: ${labels[result]}${note ? ' — ' + note : ''}`,
+        date: t,
+        time: nowTimeStr()
+      });
+
+      await persist();
+      closeModal('modal-outcome');
+      renderAll();
+      if (!document.getElementById('modal-eod').classList.contains('hidden')) openEndOfDayModal();
+      if (activeClientId === clientId && !document.getElementById('modal-client-detail').classList.contains('hidden')) openClientDetail(clientId);
+      showToast('تم تسجيل نتيجة المتابعة');
+    }
+
+    async function markOrderFollowUpDone(clientId, orderId) {
+      const c = state.clients.find(x => x.id === clientId);
+      const o = c?.orders?.find(x => x.id === orderId);
+      if (!o) return;
+      o.followUpDone = true;
+      c.timeline.unshift({ id: uid(), type: 'order', text: `تمت المتابعة التجارية للفاتورة #${o.invoiceNo}`, date: todayStr(), time: nowTimeStr() });
+      await persist();
+      renderAll();
+      showToast('تم إتمام المتابعة التجارية');
+    }
+
+    function setClientFilter(f) {
+      clientFilter = f;
+      document.querySelectorAll('.filter-chip').forEach(b => {
+        const active = b.dataset.filter === f;
+        b.className = `filter-chip px-3.5 py-2 rounded-xl text-xs font-bold ${active ? 'bg-[#0F172A] text-white' : 'bg-white text-slate-700 border border-slate-200'}`;
+      });
+      renderClients();
+    }
+    function renderDistrictOptions() {
+      const sel = document.getElementById('district-filter');
+      const cur = sel.value;
+      const districts = [...new Set(state.clients.map(c => c.district).filter(Boolean))].sort();
+      sel.innerHTML = `<option value="all">جميع الأحياء</option>` + districts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      if (districts.includes(cur)) sel.value = cur;
+    }
+    function renderClients() {
+      const q = (document.getElementById('client-search').value || '').trim().toLowerCase();
+      const dist = document.getElementById('district-filter').value;
+      const list = state.clients.filter(c => {
+        if (clientFilter === 'shop' && c.type !== 'shop') return false;
+        if (clientFilter === 'contractor' && c.type !== 'contractor') return false;
+        if (clientFilter === 'official' && !c.isOfficial) return false;
+        if (dist !== 'all' && c.district !== dist) return false;
+        if (!q) return true;
+        const projText = (c.projects || []).map(p => `${p.name} ${p.district} ${p.status}`).join(' ');
+        return `${c.name} ${c.contact} ${c.phone} ${c.district} ${c.interests} ${projText}`.toLowerCase().includes(q);
+      });
+      document.getElementById('clients-count-label').textContent = `${list.length} عميل`;
+      document.getElementById('clients-list').innerHTML = list.length ? list.map(c => `
+        <div onclick="openClientDetail('${escapeHtml(c.id)}')" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 cursor-pointer space-y-1.5">
+          <div class="flex items-start justify-between">
+            <div>
+              <h3 class="font-extrabold text-sm">${escapeHtml(c.name)} ${c.isOfficial ? '<span class="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded">رسمي</span>' : ''}</h3>
+              <p class="text-[11px] text-slate-500">${c.type === 'shop' ? 'محل/مؤسسة' : 'شركة مقاولات'} • حي ${escapeHtml(c.district)} • ${(c.projects || []).length} مشاريع</p>
+            </div>
+            <i class="fa-solid fa-chevron-left text-slate-300 text-xs"></i>
+          </div>
+          <div class="flex justify-between text-[10px] font-bold text-slate-500 pt-1">
+            <span>زيارة: ${formatArabicDate(c.nextVisitDate)} (${Number(c.visitIntervalDays || 3)}ي)</span>
+            <span>اتصال: ${formatArabicDate(c.nextCallDate)} (${Number(c.callIntervalDays || 3)}ي)</span>
+          </div>
+        </div>
+      `).join('') : `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border">لا توجد نتائج.</div>`;
+    }
+
+    function toggleProjectsFormVisibility() {
+      document.getElementById('cf-projects-section').classList.toggle('hidden', document.querySelector('input[name="cf-type"]:checked').value !== 'contractor');
+    }
+    function addProjectInputRow(p = { id: '', name: '', district: '', mapUrl: '', status: 'قيد التنفيذ' }) {
+      const div = document.createElement('div');
+      div.className = 'project-row bg-white border border-slate-200 rounded-xl p-2.5 space-y-2';
+      div.dataset.projectId = p.id || '';
+      div.innerHTML = `
+        <div class="flex gap-2">
+          <input type="text" class="pr-name flex-1 bg-slate-50 border rounded-lg px-2.5 py-1.5 text-xs" placeholder="اسم المشروع" value="${escapeHtml(p.name || '')}" />
+          <select class="pr-status bg-slate-50 border rounded-lg px-2 py-1.5 text-xs">
+            <option ${p.status === 'قيد التنفيذ' ? 'selected' : ''}>قيد التنفيذ</option>
+            <option ${p.status === 'مخطط' ? 'selected' : ''}>مخطط</option>
+            <option ${p.status === 'متوقف' ? 'selected' : ''}>متوقف</option>
+            <option ${p.status === 'مكتمل' ? 'selected' : ''}>مكتمل</option>
+          </select>
+          <button type="button" onclick="this.closest('.project-row').remove()" class="text-[#EF4444] px-1.5"><i class="fa-solid fa-trash text-xs"></i></button>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" class="pr-district bg-slate-50 border rounded-lg px-2.5 py-1.5 text-xs" placeholder="الحي" value="${escapeHtml(p.district || '')}" />
+          <input type="text" class="pr-map bg-slate-50 border rounded-lg px-2.5 py-1.5 text-xs text-left" dir="ltr" placeholder="رابط الموقع" value="${escapeHtml(p.mapUrl || '')}" />
+        </div>`;
+      document.getElementById('cf-projects-list').appendChild(div);
+    }
+
+    function openClientForm(editId = null) {
+      document.getElementById('client-form').reset();
+      document.getElementById('cf-projects-list').innerHTML = '';
+      document.getElementById('cf-id').value = editId || '';
+      document.getElementById('cf-visit-days').value = 3;
+      document.getElementById('cf-call-days').value = 3;
+      document.getElementById('cf-visited-today').checked = false;
+      if (editId) {
+        const c = state.clients.find(x => x.id === editId);
+        if (!c) return;
+        document.getElementById('client-form-title').textContent = 'تعديل بيانات العميل';
+        document.querySelector(`input[name="cf-type"][value="${c.type}"]`).checked = true;
+        document.getElementById('cf-name').value = c.name;
+        document.getElementById('cf-contact').value = c.contact || '';
+        document.getElementById('cf-phone').value = c.phone;
+        document.getElementById('cf-district').value = c.district;
+        document.getElementById('cf-interests').value = c.interests || '';
+        document.getElementById('cf-map').value = c.mapUrl || '';
+        document.getElementById('cf-visit-days').value = c.visitIntervalDays || 3;
+        document.getElementById('cf-call-days').value = c.callIntervalDays || 3;
+        document.getElementById('cf-visited-today-wrap').classList.add('hidden');
+        (c.projects || []).forEach(p => addProjectInputRow(p));
+      } else {
+        document.getElementById('client-form-title').textContent = 'إضافة عميل جديد';
+        document.getElementById('cf-visited-today-wrap').classList.remove('hidden');
+      }
+      toggleProjectsFormVisibility();
+      document.getElementById('modal-client-form').classList.remove('hidden');
+    }
+
+    async function saveClient(e) {
+      e.preventDefault();
+      const id = document.getElementById('cf-id').value;
+      const type = document.querySelector('input[name="cf-type"]:checked').value;
+      const visitDays = Math.min(90, Math.max(1, Number(document.getElementById('cf-visit-days').value) || 3));
+      const callDays = Math.min(90, Math.max(1, Number(document.getElementById('cf-call-days').value) || 3));
+      const rawMap = document.getElementById('cf-map').value.trim();
+      const safeMap = rawMap ? sanitizeMapUrl(rawMap) : '';
+      if (rawMap && !safeMap) return showToast('رابط الخريطة يجب أن يبدأ بـ https:// أو http://');
+
+      const projects = type === 'contractor' ? [...document.querySelectorAll('#cf-projects-list .project-row')].map(r => {
+        const rawPrMap = r.querySelector('.pr-map').value.trim();
+        return {
+          id: r.dataset.projectId || uid(),
+          name: r.querySelector('.pr-name').value.trim(),
+          status: r.querySelector('.pr-status').value,
+          district: r.querySelector('.pr-district').value.trim(),
+          mapUrl: sanitizeMapUrl(rawPrMap)
+        };
+      }).filter(p => p.name) : [];
+
+      if (id) {
+        const c = state.clients.find(x => x.id === id);
+        if (!c) return;
+        Object.assign(c, {
+          type, name: document.getElementById('cf-name').value.trim(),
+          contact: document.getElementById('cf-contact').value.trim(),
+          phone: document.getElementById('cf-phone').value.trim(),
+          district: document.getElementById('cf-district').value.trim(),
+          interests: document.getElementById('cf-interests').value.trim(),
+          mapUrl: safeMap,
+          visitIntervalDays: visitDays, callIntervalDays: callDays, projects
+        });
+        c.timeline.unshift({ id: uid(), type: 'note', text: 'تحديث بيانات العميل وفترات المتابعة', date: todayStr(), time: nowTimeStr() });
+      } else {
+        const visitedToday = document.getElementById('cf-visited-today').checked;
+        const t = todayStr();
+        const newClient = {
+          id: uid(), type, name: document.getElementById('cf-name').value.trim(),
+          contact: document.getElementById('cf-contact').value.trim(),
+          phone: document.getElementById('cf-phone').value.trim(),
+          district: document.getElementById('cf-district').value.trim(),
+          interests: document.getElementById('cf-interests').value.trim(),
+          mapUrl: safeMap,
+          isOfficial: false, createdAt: t,
+          visitIntervalDays: visitDays, callIntervalDays: callDays,
+          lastVisitDate: visitedToday ? t : null,
+          nextVisitDate: visitedToday ? addDays(t, visitDays) : t,
+          lastCallDate: null, nextCallDate: addDays(t, callDays),
+          projects, orders: [],
+          timeline: [{ id: uid(), type: 'created', text: 'إضافة العميل إلى النظام', date: t, time: nowTimeStr() }]
+        };
+        if (visitedToday) {
+          newClient.timeline.unshift({
+            id: uid(), type: 'visit', outcome: 'done_visit',
+            text: `زيارة: تمت الزيارة (عند الإضافة) — القادمة بعد ${visitDays} أيام`,
+            date: t, time: nowTimeStr()
+          });
+        }
+        state.clients.unshift(newClient);
+      }
+      await persist();
+      closeModal('modal-client-form');
+      renderAll();
+      if (id && activeClientId === id) openClientDetail(id);
+      showToast('تم حفظ بيانات العميل');
+    }
+
+    function openClientDetail(id) {
+      activeClientId = id;
+      const c = state.clients.find(x => x.id === id);
+      if (!c) return;
+      document.getElementById('cd-name').textContent = c.name;
+      document.getElementById('cd-subtitle').textContent = `${c.type === 'shop' ? 'محل/مؤسسة' : 'شركة مقاولات'} • حي ${c.district}`;
+      document.getElementById('cd-edit-btn').onclick = () => openClientForm(c.id);
+      document.getElementById('cd-del-btn').onclick = () => confirmAction('deleteClient', c.id);
+
+      document.getElementById('cd-body').innerHTML = `
+        <div class="grid grid-cols-3 gap-2">
+          <a href="${sanitizePhoneHref(c.phone)}" class="bg-white border rounded-2xl py-2.5 text-center text-xs font-bold"><i class="fa-solid fa-phone text-[#0284C7] ml-1"></i>اتصال</a>
+          <a href="${escapeHtml(waLink(c.phone))}" target="_blank" rel="noopener noreferrer" class="bg-white border rounded-2xl py-2.5 text-center text-xs font-bold"><i class="fa-brands fa-whatsapp text-[#10B981] ml-1"></i>واتساب</a>
+          <button onclick="openOrderForm('${escapeHtml(c.id)}')" class="bg-[#0F172A] text-white rounded-2xl py-2.5 text-xs font-bold">+ طلبية</button>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border space-y-2">
+          <div class="flex justify-between text-xs"><span>الزيارة (${Number(c.visitIntervalDays || 3)}ي): <b>${formatArabicDate(c.nextVisitDate)}</b></span><button onclick="openOutcomeModal('${escapeHtml(c.id)}','visit')" class="text-[#0284C7] font-bold">تسجيل نتيجة</button></div>
+          <div class="flex justify-between text-xs"><span>الاتصال (${Number(c.callIntervalDays || 3)}ي): <b>${formatArabicDate(c.nextCallDate)}</b></span><button onclick="openOutcomeModal('${escapeHtml(c.id)}','call')" class="text-[#10B981] font-bold">تسجيل نتيجة</button></div>
+        </div>
+
+        ${(c.projects || []).length ? `
+          <div class="bg-white rounded-2xl p-3.5 border space-y-2">
+            <h4 class="text-xs font-extrabold text-slate-500">المشاريع</h4>
+            ${c.projects.map(p => {
+              const pMap = sanitizeMapUrl(p.mapUrl);
+              return `<div class="bg-slate-50 rounded-xl p-2.5 flex justify-between items-center text-xs"><div><b>${escapeHtml(p.name)}</b><p class="text-[10px] text-slate-500">حي ${escapeHtml(p.district || '-')} • ${escapeHtml(p.status)}</p></div>${pMap ? `<a href="${escapeHtml(pMap)}" target="_blank" rel="noopener noreferrer" class="text-[#0284C7] font-bold">خريطة</a>` : ''}</div>`;
+            }).join('')}
+          </div>` : ''}
+
+        <div class="bg-white rounded-2xl p-3.5 border space-y-2">
+          <h4 class="text-xs font-extrabold text-slate-500">تاريخ الطلبيات (${(c.orders || []).length})</h4>
+          ${(c.orders || []).length ? c.orders.map(o => `<div class="bg-slate-50 rounded-xl p-2.5 text-xs space-y-1"><div class="flex justify-between"><b>#${escapeHtml(o.invoiceNo)}</b><span>${formatArabicDate(o.orderDate)}</span></div><p class="text-[11px] text-slate-600">${(o.items || []).map(i => `${escapeHtml(i.product)} (${Number(i.qty)}×${Number(i.price)})`).join('، ')}</p><div class="flex justify-between text-[10px]"><span>الإجمالي: <b>${Number(o.total || 0)} ر.س</b></span><span>${o.superseded ? 'مغلقة بطلبية أحدث' : 'إعادة طلب: ' + formatArabicDate(o.nextFollowUpDate)}</span></div></div>`).join('') : '<p class="text-xs text-slate-400">لا توجد طلبيات.</p>'}
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border space-y-2">
+          <h4 class="text-xs font-extrabold text-slate-500">السجل الزمني</h4>
+          <div class="relative timeline-line space-y-3 pr-1">
+            ${(c.timeline || []).map(ev => `<div class="relative flex gap-2.5"><span class="relative z-10 w-5 h-5 rounded-full bg-[#0284C7] text-white text-[9px] flex items-center justify-center mt-0.5">•</span><div class="bg-slate-50 rounded-xl p-2 flex-1 text-xs"><p>${escapeHtml(ev.text)}</p><span class="text-[10px] text-slate-400">${formatArabicDate(ev.date)} • ${escapeHtml(ev.time || '')}</span></div></div>`).join('')}
+          </div>
+        </div>
+      `;
+      document.getElementById('modal-client-detail').classList.remove('hidden');
+    }
+
+    function openOrderForm(clientId) {
+      document.getElementById('of-client-id').value = clientId;
+      document.getElementById('of-invoice').value = '';
+      document.getElementById('of-date').value = todayStr();
+      document.getElementById('of-items').innerHTML = '';
+      addOrderItemRow();
+      document.getElementById('modal-order-form').classList.remove('hidden');
+    }
+    function addOrderItemRow() {
+      const div = document.createElement('div');
+      div.className = 'oi-row grid grid-cols-7 gap-1.5';
+      div.innerHTML = `
+        <input type="text" required placeholder="المنتج" class="oi-prod col-span-3 bg-slate-50 border rounded-lg px-2 py-2 text-xs" />
+        <input type="number" min="1" value="1" required placeholder="كمية" class="oi-qty col-span-2 bg-slate-50 border rounded-lg px-2 py-2 text-xs" />
+        <input type="number" min="0" step="0.01" value="0" required placeholder="سعر" class="oi-price col-span-2 bg-slate-50 border rounded-lg px-2 py-2 text-xs" />
+      `;
+      document.getElementById('of-items').appendChild(div);
+    }
+    async function saveOrder(e) {
+      e.preventDefault();
+      const c = state.clients.find(x => x.id === document.getElementById('of-client-id').value);
+      if (!c) return;
+      const invoiceNo = document.getElementById('of-invoice').value.trim();
+      const orderDate = document.getElementById('of-date').value;
+      const items = [...document.querySelectorAll('#of-items .oi-row')].map(r => ({
+        product: r.querySelector('.oi-prod').value.trim(),
+        qty: Number(r.querySelector('.oi-qty').value) || 1,
+        price: Number(r.querySelector('.oi-price').value) || 0
+      }));
+      const total = items.reduce((s, i) => s + i.qty * i.price, 0);
+
+      (c.orders || []).forEach(o => { o.superseded = true; o.followUpDone = true; });
+      c.isOfficial = true;
+      c.orders.unshift({
+        id: uid(), invoiceNo, orderDate,
+        nextFollowUpDate: addDays(orderDate, 25),
+        followUpDone: false, superseded: false, items, total
+      });
+      c.timeline.unshift({ id: uid(), type: 'order', text: `طلبية #${invoiceNo} بقيمة ${total} ر.س (إعادة طلب بعد 25 يوماً)`, date: orderDate, time: nowTimeStr() });
+      await persist();
+      closeModal('modal-order-form');
+      renderAll();
+      openClientDetail(c.id);
+      showToast('تم حفظ الطلبية وتحديث دورة 25 يوماً');
+    }
+
+    function renderOrders() {
+      const q = (document.getElementById('order-search').value || '').trim().toLowerCase();
+      const rows = [];
+      state.clients.forEach(c => (c.orders || []).forEach(o => {
+        const txt = `${o.invoiceNo} ${c.name} ${(o.items || []).map(i => i.product).join(' ')}`.toLowerCase();
+        if (!q || txt.includes(q)) rows.push({ client: c, order: o });
+      }));
+      document.getElementById('orders-list').innerHTML = rows.length ? rows.map(({client: c, order: o}) => `
+        <div onclick="openClientDetail('${escapeHtml(c.id)}')" class="bg-white rounded-2xl p-4 shadow-sm border space-y-1.5 cursor-pointer">
+          <div class="flex justify-between"><b class="text-xs text-[#0284C7]">#${escapeHtml(o.invoiceNo)}</b><span class="text-[10px] font-bold">${o.superseded ? 'سابقة' : 'نشطة'}</span></div>
+          <h3 class="font-bold text-sm">${escapeHtml(c.name)}</h3>
+          <p class="text-xs text-slate-600">${(o.items || []).map(i => `${escapeHtml(i.product)} (${Number(i.qty)}×${Number(i.price)})`).join('، ')}</p>
+          <div class="flex justify-between text-[11px] text-slate-500 pt-1"><span>الإجمالي: ${Number(o.total || 0)} ر.س</span><span>إعادة الطلب: ${formatArabicDate(o.nextFollowUpDate)}</span></div>
+        </div>
+      `).join('') : `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border">لا توجد طلبيات.</div>`;
+    }
+
+    function checkEndOfDayBanner() {
+      const visitsDue = state.clients.filter(c => diffDaysFromToday(c.nextVisitDate) <= 0);
+      const callsDue = state.clients.filter(c => diffDaysFromToday(c.nextCallDate) <= 0);
+      const pendingCount = visitsDue.length + callsDue.length;
+      const [h, m] = (state.settings.eodTime || '20:00').split(':').map(Number);
+      const now = new Date();
+      const isDueTime = now.getHours() > h || (now.getHours() === h && now.getMinutes() >= m);
+      document.getElementById('eod-banner').classList.toggle('hidden', !(isDueTime && pendingCount));
+      document.getElementById('eod-badge').classList.toggle('hidden', !pendingCount);
+    }
+    function openEndOfDayModal() {
+      const visitsDue = state.clients.filter(c => diffDaysFromToday(c.nextVisitDate) <= 0);
+      const callsDue = state.clients.filter(c => diffDaysFromToday(c.nextCallDate) <= 0);
+      let html = '';
+      if (visitsDue.length) {
+        html += `<h4 class="text-xs font-extrabold text-[#0284C7]">زيارات مستحقة (${visitsDue.length})</h4>` + visitsDue.map(c => `
+          <div class="bg-slate-50 border rounded-2xl p-3 flex items-center justify-between">
+            <div><b class="text-sm">${escapeHtml(c.name)}</b><p class="text-[11px] text-slate-500">حي ${escapeHtml(c.district)}</p></div>
+            <button onclick="openOutcomeModal('${escapeHtml(c.id)}','visit')" class="bg-[#10B981] text-white text-xs font-bold px-3 py-2 rounded-xl">نتيجة زيارة</button>
+          </div>
+        `).join('');
+      }
+      if (callsDue.length) {
+        html += `<h4 class="text-xs font-extrabold text-[#10B981] pt-2">اتصالات مستحقة (${callsDue.length})</h4>` + callsDue.map(c => `
+          <div class="bg-slate-50 border rounded-2xl p-3 flex items-center justify-between">
+            <div><b class="text-sm">${escapeHtml(c.name)}</b><p class="text-[11px] text-slate-500" dir="ltr">${escapeHtml(c.phone)}</p></div>
+            <button onclick="openOutcomeModal('${escapeHtml(c.id)}','call')" class="bg-[#0284C7] text-white text-xs font-bold px-3 py-2 rounded-xl">نتيجة مكالمة</button>
+          </div>
+        `).join('');
+      }
+      document.getElementById('eod-list').innerHTML = html || `<p class="text-center text-sm text-slate-500 py-6">تم تأكيد جميع المتابعات المستحقة.</p>`;
+      document.getElementById('modal-eod').classList.remove('hidden');
+    }
+
+    async function requestBrowserNotifications() {
+      if (!('Notification' in window)) return showToast('المتصفح لا يدعم الإشعارات');
+      const perm = await Notification.requestPermission();
+      state.settings.notificationsEnabled = perm === 'granted';
+      await persist();
+      hydrateSettingsInputs();
+      triggerDueNotifications(true);
+    }
+    function triggerDueNotifications(force = false) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const v = state.clients.filter(c => diffDaysFromToday(c.nextVisitDate) <= 0).length;
+      const calls = state.clients.filter(c => diffDaysFromToday(c.nextCallDate) <= 0).length;
+      if ((v + calls) > 0 && (force || document.visibilityState === 'visible')) {
+        new Notification('مساعد المندوب (CIC)', { body: `مستحق اليوم: ${v} زيارة و ${calls} اتصال.` });
+      }
+    }
+
+    async function saveSettings() {
+      state.settings.eodTime = document.getElementById('setting-eod-time').value || '20:00';
+      await persist();
+      checkEndOfDayBanner();
+      showToast('تم حفظ الإعدادات');
+    }
+    async function saveCloudConfig() {
+      const url = sanitizeMapUrl(document.getElementById('sb-url').value.trim()).replace(/\/+$/, '');
+      const key = document.getElementById('sb-key').value.trim();
+      if (!url || !key) return showToast('أدخل رابط Supabase والمفتاح العام');
+      if (key.includes('service_role')) return showToast('يُمنع استخدام مفتاح service_role داخل المتصفح');
+      state.settings.cloud.url = url;
+      state.settings.cloud.key = key;
+      state.settings.cloud.email = document.getElementById('sb-email').value.trim();
+      await persist();
+      hydrateSettingsInputs();
+      showToast('تم حفظ بيانات الربط السحابي');
+    }
+
+    async function refreshCloudSessionIfNeeded() {
+      const { url, key } = state.settings.cloud;
+      if (!cloudSession?.refresh_token || !url || !key || !navigator.onLine) return false;
+      const expiresAt = Number(cloudSession.expires_at || 0) * 1000;
+      if (expiresAt && Date.now() < expiresAt - 30000) return true;
+      try {
+        const res = await fetch(`${url}/auth/v1/token?grant_type=refresh_token`, {
+          method: 'POST',
+          headers: { apikey: key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: cloudSession.refresh_token })
+        });
+        if (!res.ok) return false;
+        const refreshed = await res.json();
+        if (!refreshed.access_token) return false;
+        saveSession(refreshed);
+        return true;
+      } catch (_) { return false; }
+    }
+
+    async function cloudAuth(mode) {
+      const { url, key } = state.settings.cloud;
+      const email = document.getElementById('sb-email').value.trim();
+      const password = document.getElementById('sb-pass').value;
+      if (!navigator.onLine) return showToast('لا يوجد اتصال بالإنترنت');
+      if (!url || !key || !email || !password) return showToast('أدخل بيانات Supabase والبريد وكلمة المرور');
+      const btn = document.getElementById('btn-auth-signin');
+      btn.disabled = true;
+      try {
+        const endpoint = mode === 'signup' ? `${url}/auth/v1/signup` : `${url}/auth/v1/token?grant_type=password`;
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { apikey: key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.access_token) {
+          return showToast(data.msg || data.error_description || 'فشل تسجيل الدخول');
+        }
+        saveSession(data);
+        state.settings.cloud.email = email;
+        await persist(false);
+        hydrateSettingsInputs();
+        showToast('تم تسجيل الدخول بنجاح');
+        await syncWithCloud({ silent: true });
+      } catch (_) {
+        showToast('تعذر الاتصال بخدمة المصادقة');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function cloudSignOut() {
+      const { url, key } = state.settings.cloud;
+      if (cloudSession?.access_token && url && key && navigator.onLine) {
+        try {
+          await fetch(`${url}/auth/v1/logout`, {
+            method: 'POST',
+            headers: { apikey: key, Authorization: `Bearer ${cloudSession.access_token}` }
+          });
+        } catch (_) {}
+      }
+      saveSession(null);
+      hydrateSettingsInputs();
+      showToast('تم تسجيل الخروج');
+    }
+
+    function mergeTimeline(a = [], b = []) {
+      const map = new Map();
+      [...a, ...b].forEach(ev => {
+        if (ev?.id) map.set(ev.id, ev);
+      });
+      return [...map.values()].sort((x, y) => `${y.date || ''} ${y.time || ''}`.localeCompare(`${x.date || ''} ${x.time || ''}`));
+    }
+
+    function mergeOrders(a = [], b = []) {
+      const map = new Map();
+      [...a, ...b].forEach(o => {
+        if (!o?.id) return;
+        const prev = map.get(o.id);
+        if (!prev) map.set(o.id, o);
+        else map.set(o.id, { ...prev, ...o, superseded: Boolean(prev.superseded || o.superseded) });
+      });
+      return [...map.values()].sort((x, y) => (y.orderDate || '').localeCompare(x.orderDate || ''));
+    }
+
+    function mergeProjects(a = [], b = []) {
+      const map = new Map();
+      [...b, ...a].forEach(p => { if (p?.id) map.set(p.id, p); });
+      return [...map.values()];
+    }
+
+    function mergeStatesSafely(localState, remoteState) {
+      const merged = normalizeState(localState);
+      const r = normalizeState(remoteState);
+
+      const tombMap = new Map();
+      [...(localState.deletedClients || []), ...(r.deletedClients || [])].forEach(d => {
+        if (!d?.id) return;
+        const prev = tombMap.get(d.id);
+        if (!prev || new Date(d.deletedAt || 0) > new Date(prev.deletedAt || 0)) tombMap.set(d.id, d);
+      });
+      merged.deletedClients = [...tombMap.values()];
+
+      const clientMap = new Map();
+      (r.clients || []).forEach(c => clientMap.set(c.id, c));
+      (localState.clients || []).forEach(c => {
+        const existing = clientMap.get(c.id);
+        if (!existing) {
+          clientMap.set(c.id, c);
+        } else {
+          clientMap.set(c.id, {
+            ...existing,
+            ...c,
+            projects: mergeProjects(c.projects, existing.projects),
+            orders: mergeOrders(c.orders, existing.orders),
+            timeline: mergeTimeline(c.timeline, existing.timeline),
+            isOfficial: Boolean(existing.isOfficial || c.isOfficial)
+          });
+        }
+      });
+
+      merged.clients = [...clientMap.values()].filter(c => {
+        const tomb = tombMap.get(c.id);
+        if (!tomb) return true;
+        return new Date(c.createdAt || 0) > new Date(tomb.deletedAt || 0);
+      });
+
+      const localRev = Number(localState.meta?.rev || 1);
+      const remoteRev = Number(r.meta?.rev || 1);
+      if (localRev !== remoteRev && r.meta?.deviceId !== localState.meta?.deviceId) {
+        merged.conflicts = [
+          { id: uid(), detectedAt: new Date().toISOString(), localRev, remoteRev },
+          ...(localState.conflicts || [])
+        ].slice(0, 10);
+      }
+
+      merged.meta.rev = Math.max(localRev, remoteRev) + 1;
+      merged.meta.updatedAt = new Date().toISOString();
+      return merged;
+    }
+
+    async function syncWithCloud(opts = {}) {
+      if (isSyncing) return;
+      const { url, key } = state.settings.cloud;
+      if (!navigator.onLine) {
+        if (!opts.silent) showToast('لا يوجد اتصال بالإنترنت');
+        return;
+      }
+      if (!url || !key || !cloudSession?.access_token) {
+        if (!opts.silent) showToast('سجّل الدخول أولاً للمزامنة');
+        return;
+      }
+
+      isSyncing = true;
+      const btn = document.getElementById('btn-sync-now');
+      if (btn) btn.disabled = true;
+      document.getElementById('cloud-status').textContent = 'الحالة: جارٍ المزامنة...';
+
+      try {
+        await refreshCloudSessionIfNeeded();
+        const uidUser = cloudSession.user?.id;
+        if (!uidUser) throw new Error('جلسة غير صالحة');
+
+        const headers = {
+          apikey: key,
+          Authorization: `Bearer ${cloudSession.access_token}`,
+          'Content-Type': 'application/json'
+        };
+
+        const getRes = await fetch(`${url}/rest/v1/user_crm_states?user_id=eq.${encodeURIComponent(uidUser)}&select=payload,rev,updated_at`, { headers });
+        if (!getRes.ok) throw new Error('فشل قراءة البيانات من Supabase');
+        const rows = await getRes.json();
+        const remoteRow = rows?.[0];
+
+        if (remoteRow?.payload) {
+          state = mergeStatesSafely(state, remoteRow.payload);
+        }
+
+        const nowIso = new Date().toISOString();
+        const payloadToUpload = { ...state, meta: { ...state.meta, updatedAt: nowIso } };
+        const upsertRes = await fetch(`${url}/rest/v1/user_crm_states?on_conflict=user_id`, {
+          method: 'POST',
+          headers: { ...headers, Prefer: 'resolution=merge-duplicates,return=representation' },
+          body: JSON.stringify({
+            user_id: uidUser,
+            payload: payloadToUpload,
+            rev: Number(payloadToUpload.meta.rev || 1),
+            updated_at: nowIso
+          })
+        });
+        if (!upsertRes.ok) throw new Error('فشل رفع البيانات إلى Supabase');
+        const savedRows = await upsertRes.json();
+        if (!Array.isArray(savedRows) || !savedRows.length) throw new Error('لم يتم تأكيد الحفظ من الخادم');
+
+        state.meta.lastSyncedAt = nowIso;
+        await persist(false);
+        hydrateSettingsInputs();
+        renderAll();
+        if (!opts.silent) showToast('تمت المزامنة السحابية وتأكيدها من الخادم');
+      } catch (err) {
+        document.getElementById('sync-dot').className = 'w-2.5 h-2.5 rounded-full bg-[#EF4444]';
+        document.getElementById('cloud-status').textContent = `الحالة: فشل المزامنة (${err.message || 'خطأ'})`;
+        if (!opts.silent) showToast(err.message || 'فشلت المزامنة السحابية');
+      } finally {
+        isSyncing = false;
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function renderConflictsBox() {
+      const box = document.getElementById('conflicts-box');
+      if (!state.conflicts.length) return box.classList.add('hidden');
+      box.classList.remove('hidden');
+      box.innerHTML = `<b>سجل تعارضات المزامنة (${state.conflicts.length}):</b>` + state.conflicts.slice(0, 3).map(c => `<div>• محلي rev=${Number(c.localRev)} مقابل سحابي rev=${Number(c.remoteRev)} (تم الدمج الآمن)</div>`).join('');
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `CIC_CRM_${todayStr()}.json`;
+      a.click();
+    }
+    function importData(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        try {
+          const parsed = normalizeState(JSON.parse(ev.target.result));
+          parsed.meta.resetEpoch = Number(state.meta.resetEpoch || 0) + 1;
+          state = parsed;
+          await persist();
+          renderAll();
+          showToast('تمت الاستعادة بنجاح');
+        } catch (_) { showToast('ملف غير صالح'); }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function confirmAction(action, targetId = null) {
+      const modal = document.getElementById('modal-confirm');
+      const yes = document.getElementById('confirm-yes');
+      if (action === 'deleteClient') {
+        document.getElementById('confirm-title').textContent = 'حذف العميل؟';
+        document.getElementById('confirm-msg').textContent = 'سيتم حذف العميل وسجله بالكامل.';
+        yes.onclick = async () => {
+          state.deletedClients.push({ id: targetId, deletedAt: new Date().toISOString() });
+          state.clients = state.clients.filter(c => c.id !== targetId);
+          await persist();
+          closeModal('modal-confirm');
+          closeModal('modal-client-detail');
+          renderAll();
+          showToast('تم حذف العميل');
+        };
+      } else if (action === 'resetSeed') {
+        document.getElementById('confirm-title').textContent = 'استعادة التجريبية؟';
+        document.getElementById('confirm-msg').textContent = 'سيتم استبدال البيانات الحالية بالنسخة التجريبية.';
+        yes.onclick = async () => {
+          const nextEpoch = Number(state.meta.resetEpoch || 0) + 1;
+          const cloudCfg = state.settings.cloud;
+          state = getSeedData();
+          state.meta.resetEpoch = nextEpoch;
+          state.settings.cloud = cloudCfg;
+          await persist(false);
+          closeModal('modal-confirm');
+          renderAll();
+          showToast('تمت استعادة النسخة التجريبية');
+        };
+      } else {
+        document.getElementById('confirm-title').textContent = 'مسح كل البيانات؟';
+        document.getElementById('confirm-msg').textContent = 'لا يمكن التراجع إلا عبر نسخة JSON.';
+        yes.onclick = async () => {
+          const nextEpoch = Number(state.meta.resetEpoch || 0) + 1;
+          const cloudCfg = state.settings.cloud;
+          const deletedIds = state.clients.map(c => ({ id: c.id, deletedAt: new Date().toISOString() }));
+          state = normalizeState({
+            meta: { rev: 1, resetEpoch: nextEpoch, updatedAt: new Date().toISOString(), deviceId: state.meta.deviceId },
+            settings: { eodTime: '20:00', notificationsEnabled: false, cloud: cloudCfg },
+            deletedClients: [...state.deletedClients, ...deletedIds],
+            clients: []
+          });
+          await persist(false);
+          closeModal('modal-confirm');
+          renderAll();
+          showToast('تم مسح جميع البيانات');
+        };
+      }
+      modal.classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
